@@ -1,0 +1,147 @@
+// SQLite untuk pengembangan. Untuk produksi ganti provider ke "postgresql" lalu jalankan prisma migrate.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Fase 1: akun ----------
+model User {
+  id           String         @id @default(cuid())
+  username     String         @unique
+  name         String
+  passwordHash String
+  role         String         @default("PIC") // ADMIN | PIC
+  active       Boolean        @default(true)
+  failedCount  Int            @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  services     Service[]
+  notifs       Notification[]
+  swaps        SwapLog[]
+}
+
+// ---------- Fase 2: master pelayan ----------
+model Servant {
+  id          String        @id @default(cuid())
+  fullName    String
+  salutation  String        @default("") // Bp. / Ibu / Sdra. / Sdri.
+  whatsapp    String        @default("") // format 628...
+  active      Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  roles       ServantRole[]
+  assignments Assignment[]
+  speakerOf   Service[]     @relation("Speaker")
+  attendance  Attendance[]
+}
+
+model ServantRole {
+  id        String  @id @default(cuid())
+  servantId String
+  role      String // LITURGIS | SINGER | PEMUSIK | PENYAMBUT | KOLEKTAN | MULTIMEDIA | SOUNDMAN | PENATUA
+  servant   Servant @relation(fields: [servantId], references: [id], onDelete: Cascade)
+
+  @@unique([servantId, role])
+}
+
+// ---------- Fase 3: jadwal ----------
+model Service {
+  id          String        @id @default(cuid())
+  date        DateTime
+  session     String // KU1 | KU2 | KHUSUS
+  time        String        @default("07:00")
+  theme       String        @default("")
+  stole       String?
+  verse       String        @default("")
+  introitus   String        @default("")
+  phb         String        @default("")
+  note        String        @default("")
+  speakerId   String?
+  picId       String?
+  slug        String?       @unique // halaman publik setlist
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  speaker     Servant?      @relation("Speaker", fields: [speakerId], references: [id], onDelete: SetNull)
+  pic         User?         @relation(fields: [picId], references: [id])
+  assignments Assignment[]
+  rehearsals  Rehearsal[]
+  songs       SetlistSong[]
+  attendance  Attendance[]
+
+  @@unique([date, session])
+}
+
+model Assignment {
+  id         String    @id @default(cuid())
+  serviceId  String
+  role       String // lihat ServantRole.role
+  slot       Int       @default(1)
+  instrument String? // untuk PEMUSIK
+  servantId  String?
+  service    Service   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  servant    Servant?  @relation(fields: [servantId], references: [id], onDelete: SetNull)
+  swaps      SwapLog[]
+
+  @@unique([serviceId, role, slot])
+}
+
+model SwapLog {
+  id            String     @id @default(cuid())
+  assignmentId  String
+  fromServantId String?
+  toServantId   String?
+  reason        String     @default("")
+  byUserId      String?
+  createdAt     DateTime   @default(now())
+  assignment    Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  byUser        User?      @relation(fields: [byUserId], references: [id], onDelete: SetNull)
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String? // null = untuk semua akun
+  type      String // JADWAL | UBAH | TUKAR | LATIHAN
+  title     String
+  body      String    @default("")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ---------- Fase 4: latihan & setlist ----------
+model Rehearsal {
+  id        String   @id @default(cuid())
+  serviceId String
+  startsAt  DateTime
+  note      String   @default("")
+  service   Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+}
+
+model SetlistSong {
+  id         String  @id @default(cuid())
+  serviceId  String
+  order      Int
+  title      String
+  baseKey    String  @default("")
+  youtubeUrl String?
+  audioPath  String?
+  lyrics     String? // lirik / chord
+  service    Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+}
+
+model Attendance {
+  id          String   @id @default(cuid())
+  serviceId   String
+  servantId   String
+  kind        String // LATIHAN | IBADAH
+  confirmedAt DateTime @default(now())
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  servant     Servant  @relation(fields: [servantId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, servantId, kind])
+}

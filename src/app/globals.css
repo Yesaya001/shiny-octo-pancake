@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-bg text-slate-100 antialiased; }
+.inp { @apply w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-sm outline-none focus:border-emerald; }
+.btn { @apply rounded-xl bg-emerald px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-dark disabled:opacity-60; }
+.btn-o { @apply rounded-xl border border-line px-3 py-2 text-sm text-slate-200 hover:bg-white/5; }
+.lbl { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-mut; }
