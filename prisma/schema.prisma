@@ -1,6 +1,7 @@
 // SQLite untuk pengembangan. Untuk produksi ganti provider ke "postgresql" lalu jalankan prisma migrate.
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
