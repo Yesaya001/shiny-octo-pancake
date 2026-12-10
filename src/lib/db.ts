@@ -17,4 +17,5 @@ function makePrisma() {
 }
 
 export const prisma = globalForPrisma.prisma ?? makePrisma();
+export const db = prisma;
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
